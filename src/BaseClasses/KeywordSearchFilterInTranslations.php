@@ -14,7 +14,7 @@ class KeywordSearchFilterInTranslations implements Filter
         $this->fields = $fields;
     }
 
-    public function __invoke(Builder $query, $value, string $property)
+    public function __invoke(Builder $query, mixed $value, string $property): void
     {
         $query->where(function ($query) use ($value) {
             foreach ($this->fields as $key => $field){

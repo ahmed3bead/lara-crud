@@ -4,6 +4,7 @@ namespace Ahmed3bead\LaraCrud\BaseClasses;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use ReflectionMethod;
 use Spatie\QueryBuilder\QueryBuilder;
 
 class BaseRepository
@@ -53,34 +54,27 @@ class BaseRepository
     public function paginate($requestQuery, $perPage = 20)
     {
         $sortAsc = (bool) ($requestQuery['sortAsc'] ?? false);
-        return QueryBuilder::for($this->getModel()->select($this->columns($this->getSelector()->listing())))
-            ->allowedFilters($this->getModel()->getAllowedFilters())
-            ->allowedFields($this->getModel()->getAllowedFields())
-            ->allowedIncludes(
-                $this->getModel()->getAllowedIncludes()
-            )
-            ->defaultSort($this->getModel()->getDefaultSort($sortAsc))
+        $query = QueryBuilder::for($this->getModel()->select($this->columns($this->getSelector()->listing())));
+
+        return $this->applyModelLists($query, $this->getModel()->getDefaultSort($sortAsc))
             ->paginate($perPage)
             ->appends($requestQuery);
     }
 
     public function all()
     {
-        return QueryBuilder::for($this->getModel()->select($this->columns($this->getSelector()->listing())))
-            ->allowedFilters($this->getModel()->getAllowedFilters())
-            ->allowedFields($this->getModel()->getAllowedFields())
-            ->allowedIncludes(
-                $this->getModel()->getAllowedIncludes()
-            )
-            ->defaultSort($this->getModel()->getDefaultSort())
+        $query = QueryBuilder::for($this->getModel()->select($this->columns($this->getSelector()->listing())));
+
+        return $this->applyModelLists($query, $this->getModel()->getDefaultSort())
             ->get();
     }
 
     public function find(string $id)
     {
-        return QueryBuilder::for($this->getModel()->query())
-            ->select($this->columns($this->getSelector()->show()))
-            ->allowedIncludes($this->getModel()->getAllowedIncludes())
+        $query = QueryBuilder::for($this->getModel()->query())
+            ->select($this->columns($this->getSelector()->show()));
+
+        return $this->applyList($query, 'allowedIncludes', $this->getModel()->getAllowedIncludes())
             ->findOrFail($id);
     }
 
@@ -122,13 +116,11 @@ class BaseRepository
             $query = $query->with($with)->where($where);
         }
 
-        return QueryBuilder::for($query)
+        $query = QueryBuilder::for($query)
             ->select($this->columns($this->getSelector()->minimum()))
-            ->limit($limit)
-            ->allowedFilters($this->getModel()->getAllowedFilters())
-            ->allowedFields($this->getModel()->getAllowedFields())
-            ->allowedIncludes($this->getModel()->getAllowedIncludes())
-            ->defaultSort($this->getModel()->getDefaultSort())
+            ->limit($limit);
+
+        return $this->applyModelLists($query, $this->getModel()->getDefaultSort())
             ->get();
     }
 
@@ -164,6 +156,70 @@ class BaseRepository
     public function firstWhere(array $conditions): ?Model
     {
         return $this->getModel()->where($conditions)->first();
+    }
+
+    /**
+     * Applies the model's allowed filters, fields and includes, then the default sort,
+     * in the order version 6 requires (fields before includes).
+     */
+    protected function applyModelLists(QueryBuilder $query, mixed $defaultSort): QueryBuilder
+    {
+        $this->applyList($query, 'allowedFilters', $this->getModel()->getAllowedFilters());
+        $this->applyList($query, 'allowedFields', $this->getModel()->getAllowedFields());
+        $this->applyList($query, 'allowedIncludes', $this->getModel()->getAllowedIncludes());
+
+        return $this->applyList($query, 'defaultSort', $defaultSort);
+    }
+
+    /**
+     * Calls one of the query builder's list methods (allowedFilters, allowedFields,
+     * allowedIncludes, defaultSort) with the list a model returns.
+     *
+     * spatie/laravel-query-builder 7 takes these lists as variadic arguments only
+     * (`allowedFilters(AllowedFilter|string ...$filters)`), so an array is a TypeError
+     * there; versions 5 and 6 take an array. The list is flattened, its null and empty
+     * string entries dropped, and passed in the form the installed version accepts.
+     */
+    protected function applyList(QueryBuilder $query, string $method, mixed $items): QueryBuilder
+    {
+        $list = static::flattenQueryList($items);
+
+        return static::queryBuilderIsVariadic($method)
+            ? $query->{$method}(...$list)
+            : $query->{$method}($list);
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    protected static function flattenQueryList(mixed $items): array
+    {
+        if ($items === null || $items === '') {
+            return [];
+        }
+
+        if (!is_iterable($items)) {
+            return [$items];
+        }
+
+        $flat = [];
+        foreach ($items as $item) {
+            array_push($flat, ...static::flattenQueryList($item));
+        }
+
+        return $flat;
+    }
+
+    /**
+     * Whether the installed query builder takes this method's list as variadic
+     * arguments (version 7) rather than one array (versions 5 and 6). The answer
+     * depends only on the installed package, so it is the same for every request.
+     */
+    protected static function queryBuilderIsVariadic(string $method): bool
+    {
+        static $variadic = [];
+
+        return $variadic[$method] ??= (new ReflectionMethod(QueryBuilder::class, $method))->isVariadic();
     }
 
     /**

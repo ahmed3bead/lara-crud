@@ -16,12 +16,12 @@ class KeywordSearchFilterInTranslationsWithRelation implements Filter
         $this->relationName = $relationName;
     }
 
-    public function __invoke(Builder $query, $value, string $property): Builder
+    public function __invoke(Builder $query, mixed $value, string $property): void
     {
         $value = strtolower($value);
 
         if ($this->relationName) {
-            return $query->whereHas($this->relationName, function (Builder $query) use ($value) {
+            $query->whereHas($this->relationName, function (Builder $query) use ($value) {
                 $query->where(function (Builder $query) use ($value) {
                     foreach ($this->fields as $field) {
                         $query->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(`$field`, '$.en')) LIKE ?", ['%' . $value . '%'])
@@ -30,7 +30,7 @@ class KeywordSearchFilterInTranslationsWithRelation implements Filter
                 });
             });
         } else {
-            return $query->where(function (Builder $query) use ($value) {
+            $query->where(function (Builder $query) use ($value) {
                 foreach ($this->fields as $field) {
                     $query->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(`$field`, '$.en')) LIKE ?", ['%' . $value . '%'])
                         ->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(`$field`, '$.ar')) LIKE ?", ['%' . $value . '%']);
