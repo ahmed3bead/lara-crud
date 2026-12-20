@@ -5,6 +5,8 @@ namespace Ahmed3bead\LaraCrud\BaseClasses;
 use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 
 class BaseController extends Controller
 {
@@ -20,7 +22,12 @@ class BaseController extends Controller
     {
         $resolvedRequest = $this->resolveRequest('index');
         if ($request->has('getAllRecords')) {
-            return $this->getService()->tryAndResponse(fn() => $this->getService()->all());
+            $limit = (int) config('lara_crud.get_all_records_limit', 1000);
+            $service = $this->getService();
+
+            return $service->tryAndResponse(fn() => $limit > 0 && method_exists($service, 'allRecords')
+                ? $service->allRecords($limit)
+                : $service->all());
         }
         return $this->getService()->tryAndResponse(fn() => $this->getService()->paginate($resolvedRequest));
     }
@@ -44,13 +51,15 @@ class BaseController extends Controller
     public function create(FormRequest $request)
     {
         $resolvedRequest = $this->resolveRequest('create');
-        return $this->getService()->tryAndResponse(fn() => $this->getService()->create($resolvedRequest->all()));
+        $input = $this->validatedInput($resolvedRequest, 'create');
+        return $this->getService()->tryAndResponse(fn() => $this->getService()->create($input));
     }
 
     public function update(FormRequest $request, $id)
     {
         $resolvedRequest = $this->resolveRequest('update');
-        return $this->getService()->tryAndResponse(fn() => $this->getService()->update($resolvedRequest->all(), $id));
+        $input = $this->validatedInput($resolvedRequest, 'update');
+        return $this->getService()->tryAndResponse(fn() => $this->getService()->update($input, $id));
     }
 
     public function delete(FormRequest $request, $id)
@@ -63,6 +72,46 @@ class BaseController extends Controller
     {
         $this->resolveRequest(isset($this->requestMap['show']) ? 'show' : 'view');
         return $this->getService()->tryAndResponse(fn() => $this->getService()->show($id));
+    }
+
+    /**
+     * The input create() and update() save, per `lara_crud.input_filter`.
+     *
+     * The values come from all(), so what passedValidation() merged (a hashed password,
+     * a Point) is kept; enforce keeps only the top-level keys validated() returned, so a
+     * field with no rule (company_id, is_admin...) never reaches fill(). Override it to
+     * change what one controller saves.
+     *
+     * @return array<string, mixed>
+     */
+    protected function validatedInput(mixed $request, string $action): array
+    {
+        $input = $request->all();
+        $mode = config('lara_crud.input_filter', 'enforce');
+
+        if ($mode === 'off' || !method_exists($request, 'validated')) {
+            return $input;
+        }
+
+        $allowed = array_keys($request->validated());
+        $unvalidated = array_values(array_diff(array_keys($input), $allowed));
+
+        if ($unvalidated === []) {
+            return $input;
+        }
+
+        if ($mode === 'monitor') {
+            Log::warning('lara-crud: unvalidated input would be dropped', [
+                'controller' => static::class,
+                'action' => $action,
+                'request' => get_class($request),
+                'keys' => $unvalidated,
+            ]);
+
+            return $input;
+        }
+
+        return Arr::only($input, $allowed);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Ahmed3bead\LaraCrud\BaseClasses;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use ReflectionMethod;
 use Spatie\QueryBuilder\QueryBuilder;
 
@@ -12,6 +13,9 @@ class BaseRepository
     private mixed $model;
 
     private mixed $selector;
+
+    /** Set only while withAllLimit() runs; repositories live across requests under Octane. */
+    private ?int $allLimit = null;
 
     public function __construct($model, $selector)
     {
@@ -64,9 +68,38 @@ class BaseRepository
     public function all()
     {
         $query = QueryBuilder::for($this->getModel()->select($this->columns($this->getSelector()->listing())));
+        $this->applyModelLists($query, $this->getModel()->getDefaultSort());
 
-        return $this->applyModelLists($query, $this->getModel()->getDefaultSort())
-            ->get();
+        if ($this->allLimit === null) {
+            return $query->get();
+        }
+
+        $rows = $query->limit($this->allLimit + 1)->get();
+        if ($rows->count() > $this->allLimit) {
+            Log::warning('lara-crud: getAllRecords cut at the limit', [
+                'repository' => static::class,
+                'limit' => $this->allLimit,
+            ]);
+            $rows = $rows->take($this->allLimit)->values();
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Runs the callback with all() limited to $limit rows, then removes the limit
+     * (also on failure). A subclass that overrides all() decides for itself.
+     */
+    public function withAllLimit(?int $limit, callable $callback): mixed
+    {
+        $previous = $this->allLimit;
+        $this->allLimit = $limit !== null && $limit > 0 ? $limit : null;
+
+        try {
+            return $callback();
+        } finally {
+            $this->allLimit = $previous;
+        }
     }
 
     public function find(string $id)

@@ -470,6 +470,13 @@ php artisan lara-crud:hooks export        # export hook config to JSON
 // Set to true only in local/staging — query logs will appear in every API response
 'expose_debug_in_response' => env('LARA_CRUD_EXPOSE_DEBUG', false),
 
+// What BaseController::create()/update() save: 'enforce' (only validated top-level keys),
+// 'monitor' (everything, and log the keys enforce would drop), 'off' (everything)
+'input_filter'             => env('LARA_CRUD_INPUT_FILTER', 'enforce'),
+
+// Most rows ?getAllRecords returns; 0 = no limit. A cut response is logged as a warning
+'get_all_records_limit'    => (int) env('LARA_CRUD_GET_ALL_RECORDS_LIMIT', 1000),
+
 'hooks' => [
     'enabled'          => env('LARA_CRUD_HOOKS_ENABLED', true),
     'debug'            => env('LARA_CRUD_HOOKS_DEBUG', false),
