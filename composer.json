@@ -1,10 +1,10 @@
 {
     "name": "ahmedebead/lara-crud",
     "description": "A comprehensive Laravel package to generate CRUD operations with advanced features for APIs and web applications.",
-    "version": "0.8.1",
+    "version": "0.8.2",
     "type": "library",
     "keywords": ["laravel", "crud", "api", "generator", "scaffold", "dto", "repository", "service"],
-    "homepage": "https://github.com/ahmedebead/lara-crud",
+    "homepage": "https://github.com/ahmed3bead/lara-crud",
     "license": "MIT",
     "authors": [
         {
@@ -15,13 +15,17 @@
         }
     ],
     "support": {
-        "issues": "https://github.com/ahmedebead/lara-crud/issues",
-        "source": "https://github.com/ahmedebead/lara-crud"
+        "issues": "https://github.com/ahmed3bead/lara-crud/issues",
+        "source": "https://github.com/ahmed3bead/lara-crud"
     },
     "require": {
         "php": "^8.2|^8.3",
         "laravel/framework": "^10|^11|^12|^13",
         "spatie/laravel-query-builder": "^5|^6|^7"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^8|^9|^10|^11",
+        "phpunit/phpunit": "^10.5|^11|^12"
     },
     "suggest": {
         "jeroennoten/laravel-adminlte": "^3.8 - Required for AdminLTE view generation",
@@ -51,11 +55,7 @@
         }
     },
     "scripts": {
-        "test": "vendor/bin/pest",
-        "test-coverage": "vendor/bin/pest --coverage",
-        "analyse": "vendor/bin/phpstan analyse",
-        "format": "vendor/bin/pint",
-        "refactor": "vendor/bin/rector process"
+        "test": "vendor/bin/phpunit"
     },
     "extra": {
         "laravel": {
@@ -69,9 +69,7 @@
     },
     "config": {
         "sort-packages": true,
-        "allow-plugins": {
-            "pestphp/pest-plugin": true
-        }
+        "allow-plugins": {}
     },
     "minimum-stability": "dev",
     "prefer-stable": true

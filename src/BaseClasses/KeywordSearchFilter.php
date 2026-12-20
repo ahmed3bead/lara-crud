@@ -14,7 +14,7 @@ class KeywordSearchFilter implements Filter
         $this->fields = $fields;
     }
 
-    public function __invoke(Builder $query, $value, string $property)
+    public function __invoke(Builder $query, mixed $value, string $property): void
     {
         if(is_array($value))
             $value = str_replace(['"', ",", "]", "["], '', json_encode($value));

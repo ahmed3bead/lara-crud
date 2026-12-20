@@ -6,7 +6,7 @@
 
 A Laravel package that generates complete CRUD scaffolding and provides a layered service architecture out of the box.
 
-**Requires:** PHP 8.2+, Laravel 10–13, `spatie/laravel-query-builder` ^5|^6|^7
+**Requires:** PHP 8.2+, Laravel 10–13, `spatie/laravel-query-builder` ^5|^6|^7 (version 7 needs PHP 8.4 and Laravel 12+)
 
 ```bash
 composer require ahmedebead/lara-crud
