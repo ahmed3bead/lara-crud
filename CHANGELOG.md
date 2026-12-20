@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.2
+
+### Fixed
+
+- **`enforce` still dropped keys the request set itself on JSON requests.** A form request shares the JSON input bag with the request it was made from, so a `merge()` in `passedValidation()` also changed what 0.9.1 took as the client's input, and a `company_id` set from the authenticated user looked as if the client had sent it. The client's input is now read from the raw body (`getContent()` for JSON, the original form bag otherwise), plus the query string and files. `monitor` no longer reports those keys.
+
 ## v0.9.1
 
 ### Fixed
