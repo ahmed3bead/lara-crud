@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.9.1
+
+### Fixed
+
+- **`enforce` dropped keys the form request set itself.** 0.9.0 kept only the keys `validated()` returned, so a value the request merged in `prepareForValidation()` or `passedValidation()`, such as a `company_id` or `vendor_id` taken from the authenticated user, was dropped and the row was saved without it. `enforce` now drops a top-level key only when the client sent it, no rule validated it, and the request left it as the client sent it. A key the request added or overwrote stays, with the request's value. `monitor` reports only the keys `enforce` would drop.
+
 ## v0.9.0
 
 Two security changes. Both change behaviour, so this is a minor release; both have a setting.

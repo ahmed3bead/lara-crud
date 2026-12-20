@@ -82,6 +82,34 @@ class SecurityTest extends TestCase
         $this->assertSame(['name' => 'A', 'password' => 'hashed:secret'], self::$saved);
     }
 
+    public function test_enforce_keeps_a_key_the_request_set_itself(): void
+    {
+        config(['lara_crud.input_filter' => 'enforce']);
+
+        $this->send('POST', ['name' => 'A', 'owned' => 1]);
+
+        $this->assertSame(['name' => 'A', 'owned' => 1, 'company_id' => 'company-of-the-user'], self::$saved);
+    }
+
+    public function test_enforce_keeps_the_server_value_when_the_request_overwrote_a_client_key(): void
+    {
+        config(['lara_crud.input_filter' => 'enforce']);
+
+        $this->send('POST', ['name' => 'A', 'owned' => 1, 'company_id' => 'other-tenant']);
+
+        $this->assertSame('company-of-the-user', self::$saved['company_id']);
+    }
+
+    public function test_monitor_does_not_report_a_key_the_request_set_itself(): void
+    {
+        config(['lara_crud.input_filter' => 'monitor']);
+        Log::spy();
+
+        $this->send('POST', ['name' => 'A', 'owned' => 1]);
+
+        Log::shouldNotHaveReceived('warning');
+    }
+
     public function test_enforce_also_applies_to_update(): void
     {
         config(['lara_crud.input_filter' => 'enforce']);
