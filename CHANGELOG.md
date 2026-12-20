@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.9.0
+
+Two security changes. Both change behaviour, so this is a minor release; both have a setting.
+
+### Changed
+
+- **`create()` and `update()` save only validated fields** (`lara_crud.input_filter`, env `LARA_CRUD_INPUT_FILTER`, default `enforce`). `BaseController` passed `$request->all()` to the service, so a client could send a field the request has no rule for (`company_id`, `is_admin`, ...) and models with `$guarded = ['id']` saved it. The controller now keeps only the top-level keys that `validated()` returned. Their values are still taken from `all()`, so what `passedValidation()` merged (a hashed password, a `Point`) is kept: `validated()` alone would have stored the plain password.
+  - `monitor` saves everything, as before, and logs a warning with the keys `enforce` would drop. It logs key names only, never values. Use it to find the requests that rely on a field without a rule before you switch to `enforce`.
+  - `off` saves everything, as before.
+  - Any other value counts as `enforce`.
+  - Override `validatedInput()` to change what one controller saves.
+- **`?getAllRecords` is capped** (`lara_crud.get_all_records_limit`, env `LARA_CRUD_GET_ALL_RECORDS_LIMIT`, default `1000`; `0` or less means no limit). Any client could add `?getAllRecords` to an index and download a whole table. The limit applies in the database query, and a response that hits it is logged as a warning.
+  - The new `BaseService::allRecords($limit)` calls the service's own `all()` inside `BaseRepository::withAllLimit()`, which removes the limit afterwards, also on failure. Repositories live across requests under Octane, so the limit must not stay set.
+  - A service that overrides `all()` keeps its behaviour. A repository that overrides `all()` is not capped unless it reads the limit itself.
+
+### Upgrading
+
+- A form request whose controller relies on a field without a rule loses that field under `enforce`. Set `LARA_CRUD_INPUT_FILTER=monitor` first, read the warnings, add the missing rules, then switch to `enforce`.
+- A client that reads more than 1000 rows through `?getAllRecords` gets the first 1000. Raise `LARA_CRUD_GET_ALL_RECORDS_LIMIT` or page instead.
+
 ## v0.8.2
 
 Works with `spatie/laravel-query-builder` 7 as well as 5 and 6. The constraint stays `^5|^6|^7`.

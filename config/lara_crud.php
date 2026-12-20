@@ -17,6 +17,23 @@ return [
     // Expose query log debug info in API responses (never enable in production)
     'expose_debug_in_response' => env('LARA_CRUD_EXPOSE_DEBUG', false),
 
+    /*
+     * What BaseController::create() and update() pass to the service.
+     * - enforce: only the top-level keys the form request validated (values as the
+     *   request holds them after passedValidation(), so hashed passwords stay hashed)
+     * - monitor: everything, and a warning lists the keys enforce would drop
+     *   (key names only, never values)
+     * - off: everything, as before 0.9.0
+     * Anything else counts as enforce.
+     */
+    'input_filter' => env('LARA_CRUD_INPUT_FILTER', 'enforce'),
+
+    /*
+     * The most rows `?getAllRecords` returns from an index. 0 or less means no limit.
+     * A response that hits the limit is cut there and logged as a warning.
+     */
+    'get_all_records_limit' => (int) env('LARA_CRUD_GET_ALL_RECORDS_LIMIT', 1000),
+
     // The default model primary key type (int, uuid, ulid) --> default is uuid
     'primary_key_fields_type' => 'id',
 

@@ -328,6 +328,22 @@ abstract class BaseService
     }
 
     /**
+     * all() for `?getAllRecords`: at most $limit rows. Calls this service's own all(), so
+     * an override keeps its behaviour; the limit applies where the repository's all()
+     * is BaseRepository's.
+     */
+    public function allRecords(int $limit)
+    {
+        $repository = $this->getRepository();
+
+        if (!method_exists($repository, 'withAllLimit')) {
+            return $this->all();
+        }
+
+        return $repository->withAllLimit($limit, fn () => $this->all());
+    }
+
+    /**
      * All with hook support
      */
     public function all()
