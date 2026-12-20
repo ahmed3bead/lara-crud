@@ -63,9 +63,12 @@ class SecurityTest extends TestCase
     /**
      * @param array<string, mixed> $input
      */
-    private function send(string $method, array $input): void
+    private function send(string $method, array $input, bool $json = false): void
     {
-        $this->app->instance('request', Request::create('/posts', $method, $input));
+        $base = $json
+            ? Request::create('/posts', $method, [], [], [], ['CONTENT_TYPE' => 'application/json'], json_encode($input))
+            : Request::create('/posts', $method, $input);
+        $this->app->instance('request', $base);
         $request = $this->app->make(PostRequest::class);
 
         $method === 'POST'
@@ -106,6 +109,43 @@ class SecurityTest extends TestCase
         Log::spy();
 
         $this->send('POST', ['name' => 'A', 'owned' => 1]);
+
+        Log::shouldNotHaveReceived('warning');
+    }
+
+    public function test_enforce_keeps_a_key_the_request_set_itself_on_a_json_request(): void
+    {
+        config(['lara_crud.input_filter' => 'enforce']);
+
+        $this->send('POST', ['name' => 'A', 'owned' => true], json: true);
+
+        $this->assertSame('company-of-the-user', self::$saved['company_id'] ?? null);
+    }
+
+    public function test_enforce_drops_an_unvalidated_key_on_a_json_request(): void
+    {
+        config(['lara_crud.input_filter' => 'enforce']);
+
+        $this->send('POST', ['name' => 'A', 'is_admin' => true], json: true);
+
+        $this->assertSame(['name' => 'A'], self::$saved);
+    }
+
+    public function test_enforce_keeps_the_server_value_over_a_client_key_on_a_json_request(): void
+    {
+        config(['lara_crud.input_filter' => 'enforce']);
+
+        $this->send('PUT', ['name' => 'A', 'owned' => true, 'company_id' => 'other-tenant'], json: true);
+
+        $this->assertSame('company-of-the-user', self::$saved['company_id'] ?? null);
+    }
+
+    public function test_monitor_does_not_report_a_key_the_request_set_itself_on_a_json_request(): void
+    {
+        config(['lara_crud.input_filter' => 'monitor']);
+        Log::spy();
+
+        $this->send('POST', ['name' => 'A', 'owned' => true], json: true);
 
         Log::shouldNotHaveReceived('warning');
     }

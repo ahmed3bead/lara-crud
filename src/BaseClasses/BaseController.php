@@ -96,8 +96,7 @@ class BaseController extends Controller
         }
 
         $allowed = array_keys($request->validated());
-        $client = app('request');
-        $sent = $client !== $request ? $client->all() : $input;
+        $sent = $this->clientInput($request);
 
         $unvalidated = [];
         foreach ($input as $key => $value) {
@@ -123,6 +122,28 @@ class BaseController extends Controller
         }
 
         return Arr::except($input, $unvalidated);
+    }
+
+    /**
+     * What the client sent, before the form request changed anything. Read from the raw
+     * sources, not from all(): a form request shares the JSON input bag with the request
+     * it was made from, so a merge() in passedValidation() would show up there too.
+     *
+     * @return array<string, mixed>
+     */
+    protected function clientInput(mixed $request): array
+    {
+        $client = app('request');
+        $source = $client instanceof Request ? $client : $request;
+
+        if ($source->isJson()) {
+            $body = json_decode((string) $source->getContent(), true);
+            $body = is_array($body) ? $body : [];
+        } else {
+            $body = $source === $request ? $request->request->all() : $source->request->all();
+        }
+
+        return array_replace($source->query->all(), $body, $source->files->all());
     }
 
     /**
