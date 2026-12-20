@@ -221,7 +221,7 @@ class BaseModel extends Model
 
     public function localTimezone(mixed $value = null): ?string
     {
-        return $value ? Carbon::parse($value)->setTimezone(env("APP_TIMEZONE"))->toDateTimeString() : null;
+        return $value ? Carbon::parse($value)->setTimezone(config('app.timezone'))->toDateTimeString() : null;
     }
 
 

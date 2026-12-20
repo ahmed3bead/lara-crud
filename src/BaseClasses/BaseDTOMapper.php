@@ -69,12 +69,12 @@ class BaseDTOMapper
 
     public static function fromArray(array $data): array
     {
-        return self::fromCollection(collect($data));
+        return static::fromCollection(collect($data));
     }
 
     public static function fromCollection(Collection $data, $listing = false): array
     {
-        return $data->map(fn($item) => self::fromModel($item, $listing))->toArray();
+        return $data->map(fn($item) => static::fromModel($item, $listing))->toArray();
     }
 
     public static function fromPaginator(

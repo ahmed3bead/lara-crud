@@ -17,7 +17,7 @@ trait BaseScopes
         );
     }
 
-    public function scopeIsParent(Builder $query, $date): Builder
+    public function scopeIsParent(Builder $query, $date = null): Builder
     {
         return $query->whereNull('parent_id');
     }
@@ -138,7 +138,7 @@ trait BaseScopes
     }
     public function scopeActiveAndRecent(Builder $query)
     {
-        return $query->active(true)->lastNDays(7);
+        return $query->isActive(true)->lastNDays(7);
     }
     public function scopePaginateDefault(Builder $query, $perPage = 15)
     {

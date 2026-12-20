@@ -68,7 +68,7 @@ abstract class BaseHookJob implements HookJobInterface
     public function shouldExecute(HookContext $context): bool
     {
         foreach ($this->conditions as $condition) {
-            if (!$condition($context)) {
+            if (!($condition['callable'])($context)) {
                 $this->logConditionFailure($context, $condition);
                 return false;
             }

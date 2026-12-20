@@ -50,7 +50,11 @@ trait ServiceTrait
     }
 
     /**
-     * @throws \Exception
+     * Runs the callback in a transaction. Any Throwable rolls it back (an Error or
+     * TypeError left the transaction open, which a long-running worker then kept
+     * for the next request) and is rethrown.
+     *
+     * @throws \Throwable
      */
     public function tryAndResponse(callable $func): BaseResponse|JsonResponse
     {
@@ -60,7 +64,7 @@ trait ServiceTrait
             DB::commit();
 
             return $result;
-        } catch (\Exception $exception) {
+        } catch (\Throwable $exception) {
             DB::rollBack();
             throw $exception;
         }
