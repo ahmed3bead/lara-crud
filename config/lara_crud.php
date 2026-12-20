@@ -19,8 +19,9 @@ return [
 
     /*
      * What BaseController::create() and update() pass to the service.
-     * - enforce: only the top-level keys the form request validated (values as the
-     *   request holds them after passedValidation(), so hashed passwords stay hashed)
+     * - enforce: drops a top-level key the client sent that no rule validated and the
+     *   form request did not set itself; keys the request merged (company_id from the
+     *   authenticated user, a hashed password) stay
      * - monitor: everything, and a warning lists the keys enforce would drop
      *   (key names only, never values)
      * - off: everything, as before 0.9.0

@@ -77,10 +77,12 @@ class BaseController extends Controller
     /**
      * The input create() and update() save, per `lara_crud.input_filter`.
      *
-     * The values come from all(), so what passedValidation() merged (a hashed password,
-     * a Point) is kept; enforce keeps only the top-level keys validated() returned, so a
-     * field with no rule (company_id, is_admin...) never reaches fill(). Override it to
-     * change what one controller saves.
+     * enforce drops a top-level key only when the client sent it, no rule validated it,
+     * and the form request left it as the client sent it. So a field with no rule
+     * (company_id, is_admin...) never reaches fill(), while what the request set itself
+     * stays: a company_id merged from the authenticated user in prepareForValidation() or
+     * passedValidation(), a hashed password, a Point. Values always come from all().
+     * Override it to change what one controller saves.
      *
      * @return array<string, mixed>
      */
@@ -94,7 +96,16 @@ class BaseController extends Controller
         }
 
         $allowed = array_keys($request->validated());
-        $unvalidated = array_values(array_diff(array_keys($input), $allowed));
+        $client = app('request');
+        $sent = $client !== $request ? $client->all() : $input;
+
+        $unvalidated = [];
+        foreach ($input as $key => $value) {
+            $setByTheRequest = !array_key_exists($key, $sent) || $sent[$key] !== $value;
+            if (!in_array($key, $allowed, true) && !$setByTheRequest) {
+                $unvalidated[] = $key;
+            }
+        }
 
         if ($unvalidated === []) {
             return $input;
@@ -111,7 +122,7 @@ class BaseController extends Controller
             return $input;
         }
 
-        return Arr::only($input, $allowed);
+        return Arr::except($input, $unvalidated);
     }
 
     /**

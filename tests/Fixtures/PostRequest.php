@@ -21,6 +21,7 @@ class PostRequest extends FormRequest
         return [
             'name' => ['required', 'string'],
             'password' => ['sometimes', 'string'],
+            'owned' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -28,6 +29,11 @@ class PostRequest extends FormRequest
     {
         if ($this->has('password')) {
             $this->merge(['password' => 'hashed:' . $this->input('password')]);
+        }
+
+        if ($this->boolean('owned')) {
+            // The server sets the owner from the authenticated user, as host applications do.
+            $this->merge(['company_id' => 'company-of-the-user']);
         }
     }
 }
