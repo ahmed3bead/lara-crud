@@ -47,7 +47,6 @@ class BaseWebController extends Controller
             ]);
         } catch (\Exception $e) {
             report($e);
-            dd($e->getMessage());
             return redirect()->back()->with('error', $e->getMessage());
         }
     }
@@ -79,7 +78,6 @@ class BaseWebController extends Controller
                 ->with('success', class_basename($this->getService()->getModelClass()) . ' created successfully');
         } catch (\Exception $e) {
             report($e);
-            dd($e->getMessage());
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
     }
